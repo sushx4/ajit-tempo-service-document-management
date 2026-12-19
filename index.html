@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ajit Tempo Service | Vehicle Manager</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{--bg:#f3f6fb;--card:#fff;--ink:#172033;--muted:#667085;--line:#e5eaf2;--blue:#2457d6;--green:#16834a;--orange:#b86a00;--red:#c43131}
+    *{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink)}
+    header{background:linear-gradient(120deg,#102a56,#2457d6);color:white;padding:24px 5%;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+    header h1{margin:0;font-size:25px}header p{margin:6px 0 0;color:#dce7ff}
+    .wrap{max-width:1200px;margin:24px auto;padding:0 16px}.notice{background:#fff8e6;border:1px solid #f2d48b;color:#694b00;padding:12px 14px;border-radius:10px;margin-bottom:16px;font-size:13px}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}.stat,.panel,.vehicle{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 12px #17203308}
+    .stat{padding:16px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:27px;margin-top:5px}
+    .stat-link{display:block;color:inherit;text-decoration:none}.stat-link span{font-size:11px;color:var(--blue);display:block;margin-top:7px}
+    .feature-panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+    .feature-panel h2{font-size:18px;margin:0 0 13px}
+    .feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .feature-card{border:1px solid var(--line);border-radius:11px;padding:14px;text-decoration:none;color:var(--ink);background:#fbfcff;display:block}
+    .feature-card:hover{border-color:#9bb5fa;background:#f3f6ff}
+    .feature-card b{display:block;font-size:14px;margin-bottom:6px}.feature-card span{font-size:12px;color:var(--muted);line-height:1.4}
+    .check-row{display:flex;align-items:center;gap:7px;margin:4px 0 7px;font-weight:600}
+    .check-row input{width:auto;margin:0}
+    input[type="date"]:disabled{background:#edf7f0;color:#16834a;opacity:1}
+    .grid{display:block}.page-panel{display:none}.page-panel.active{display:block}.dashboard-search{display:flex;gap:8px;margin:0 0 18px}.dashboard-search input{flex:1}.panel{padding:18px}.panel h2{margin:0 0 14px;font-size:18px}
+    label{display:block;font-size:12px;font-weight:700;color:#475467;margin:10px 0 5px}input,select,textarea{width:100%;padding:10px 11px;border:1px solid #d5dce7;border-radius:8px;font:inherit;background:#fff}input:focus,select:focus{outline:2px solid #b9ccff;border-color:var(--blue)}
+    .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{border:0;border-radius:8px;padding:10px 13px;font-weight:700;cursor:pointer;background:var(--blue);color:white}.btn.secondary{background:#eaf0ff;color:#2149ad}.btn.danger{background:#fff0f0;color:#b42318}.btn.gray{background:#edf0f5;color:#344054}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+    .toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:12px}.toolbar input{flex:1;min-width:160px}.list{display:grid;gap:12px}.vehicle{padding:15px}.vtop{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.vtop h3{margin:0 0 5px}.muted{color:var(--muted);font-size:13px}.badges{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.badge{padding:5px 8px;border-radius:20px;font-size:11px;font-weight:700}.active{background:#e7f7ee;color:var(--green)}.soon{background:#fff3df;color:var(--orange)}.expired{background:#ffebeb;color:var(--red)}.docs{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}.docs a{font-size:12px;color:var(--blue)}.empty{text-align:center;padding:35px;color:var(--muted)}
+    #status{font-size:13px;margin-top:10px;min-height:18px}.hidden{display:none!important}
+
+    header{position:sticky;top:0;z-index:20;padding:15px 5%;box-shadow:0 5px 20px #071b3b30}
+    .brand{display:flex;align-items:center;gap:12px}.brand-mark{width:43px;height:43px;border-radius:12px;background:#fff;color:#2457d6;display:grid;place-items:center;font-weight:900;letter-spacing:-1px}
+    .brand h1{font-size:21px}.brand p{font-size:12px;margin-top:4px}
+    .main-nav{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+    .main-nav a{color:#e7eeff;text-decoration:none;font-size:13px;font-weight:700;padding:10px 11px;border-radius:8px}
+    .main-nav a:hover{background:#ffffff20;color:#fff}
+    .nav-share{border:0;background:#fff;color:#204bb4;font-weight:800;padding:10px 13px;border-radius:8px;cursor:pointer;margin-left:4px}
+    html{scroll-behavior:smooth;scroll-padding-top:100px}
+    .quick-expiry{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:12px 0 15px;padding:11px;background:#f7f9fd;border:1px solid var(--line);border-radius:10px}
+    .quick-label{font-size:12px;font-weight:700;color:#475467;margin-right:3px}
+    .chip{border:1px solid #d7dfed;background:#fff;color:#344054;border-radius:20px;padding:7px 11px;font-size:12px;cursor:pointer}
+    .chip:hover{border-color:var(--blue);color:var(--blue)}
+    .docs-heading{font-size:12px;color:var(--muted);margin:0 0 10px}
+    .doc-upload-panel{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:11px;background:#f9fbff}
+    .doc-upload-panel h3{margin:0 0 5px;font-size:15px}.doc-upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.doc-upload-grid input{font-size:12px;padding:8px}
+    .doc-item{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#f8faff;border:1px solid var(--line);padding:9px 10px;border-radius:9px;margin-top:7px}
+    .doc-item b{font-size:13px}.doc-item .actions{margin:0}.doc-item .btn{padding:7px 10px;font-size:12px}
+    @media(max-width:850px){header{position:static}.main-nav{width:100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:3px}.main-nav a{white-space:nowrap}.nav-share{white-space:nowrap}.brand h1{font-size:19px}}
+    @media(max-width:850px){.stats{grid-template-columns:repeat(2,1fr)}.feature-grid{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:420px){.doc-upload-grid{grid-template-columns:1fr}.two{grid-template-columns:1fr}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:22px}.feature-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<header id="top">
+  <div class="brand">
+    <div class="brand-mark">ATS</div>
+    <div><h1>Ajit Tempo Service</h1><p>Vehicle Management System</p></div>
+  </div>
+  <nav class="main-nav" aria-label="Main navigation">
+    <a href="#dashboard" onclick="showPage('dashboard')">Home / Dashboard</a>
+    <a href="#add-vehicle" onclick="showPage('add-vehicle')">Add Vehicle</a>
+    <a href="#vehicles" onclick="showPage('vehicles')">All Vehicles</a>
+    <a href="#expiry" onclick="showPage('vehicles');showExpiry('soon')">Expiry</a>
+    <a href="#documents" onclick="showPage('vehicles')">Documents</a>
+    <a href="#reports" onclick="showPage('vehicles')">Reports</a>
+    <button class="nav-share" type="button" onclick="shareAll()">Share All Vehicles</button>
+  </nav>
+</header>
+<main class="wrap" id="dashboard">
+  <!-- <div class="notice"><b>Setup:</b> Is app ko chalane se pehle <code>schema.sql</code> ko Supabase SQL Editor me run karein, phir neeche JavaScript me apna Project URL aur Publishable/anon key paste karein. Public access enabled hone par link jiske paas hoga, woh records dekh/edit kar sakta hai.</div> -->
+  <section id="dashboardPage" class="page-panel active">
+  <div class="dashboard-search"><input id="dashboardSearch" placeholder="Search vehicle, driver, mobile..." oninput="$('searchBox').value=this.value;renderVehicles()"><button class="btn" onclick="showPage('vehicles')">Search</button></div>
+  <section class="stats">
+    <a class="stat stat-link" href="#vehicles"><small>Total Vehicles</small><strong id="totalCount">0</strong><span>View all vehicles →</span></a>
+    <a class="stat stat-link" href="#expiry" onclick="showExpiry('active')"><small>Valid Documents</small><strong id="activeCount">0</strong><span>View valid →</span></a>
+    <a class="stat stat-link" href="#expiry" onclick="showExpiry('soon')"><small>Expiry Soon</small><strong id="soonCount">0</strong><span>Check upcoming →</span></a>
+    <a class="stat stat-link" href="#expiry" onclick="showExpiry('expired')"><small>Expired</small><strong id="expiredCount">0</strong><span>Check expired →</span></a>
+  </section>
+  <section class="feature-panel">
+    <h2>Dashboard Quick Actions</h2>
+    <div class="feature-grid">
+      <a href="#add-vehicle" class="feature-card" onclick="showPage('add-vehicle')"><b>＋ Add Vehicle</b><span>Register a new tempo and its documents</span></a>
+      <a href="#vehicles" class="feature-card" onclick="showPage('vehicles')"><b>▣ All Vehicles</b><span>Search, edit, share or remove vehicles</span></a>
+      <a href="#expiry" class="feature-card" onclick="showPage('vehicles');showExpiry('soon')"><b>◷ Expiry Soon</b><span>Documents due in the next 30 days</span></a>
+      <a href="#expiry" class="feature-card" onclick="showPage('vehicles');showExpiry('expired')"><b>! Expired Documents</b><span>Find documents that have expired</span></a>
+      <a href="#documents" class="feature-card" onclick="showPage('vehicles')"><b>▤ Documents</b><span>Open uploaded RC, insurance and other files</span></a>
+      <a href="#reports" class="feature-card" onclick="showPage('vehicles')"><b>⇩ Reports</b><span>Search records and export vehicle CSV</span></a>
+    </div>
+  </section>
+  </section>
+  <div class="grid">
+    <section class="panel page-panel" id="add-vehicle">
+      <h2 id="formTitle">Add Vehicle</h2>
+      <form id="vehicleForm">
+        <input type="hidden" id="vehicleId">
+        <label>Vehicle Number *</label><input id="vehicleNo" placeholder="GJ 15 XX 1234" required>
+        <div class="two">
+          <div><label>Vehicle Name / Type</label><input id="vehicleName" placeholder="Tata 407"></div>
+          <div><label>Owner / Driver</label><input id="driver" placeholder="Name"></div>
+        </div>
+        <div class="two">
+          <div><label>Mobile Number</label><input id="phone" inputmode="tel" placeholder="Mobile"></div>
+          <div><label>Notes</label><input id="notes" placeholder="Optional"></div>
+        </div>
+        <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+        <b style="font-size:13px">Document Details</b>
+        <div class="two">
+          <div class="date-field">
+            <label>RC Book</label>
+            <label class="check-row"><input type="checkbox" id="rcLifetime" onchange="toggleLifetime('rc')"> Lifetime</label>
+            <input type="date" id="rcExpiry">
+          </div>
+          <div><label>Insurance Expiry Date</label><input type="date" id="insuranceExpiry"></div>
+          <div><label>QC Expiry Date</label><input type="date" id="qcExpiry"></div>
+          <div><label>Fitness Expiry Date</label><input type="date" id="fitnessExpiry"></div>
+          <div class="date-field">
+            <label>Permit</label>
+            <label class="check-row"><input type="checkbox" id="permitLifetime" onchange="toggleLifetime('permit')"> Lifetime</label>
+            <input type="date" id="permitExpiry">
+          </div>
+        </div>
+        <div class="doc-upload-panel">
+          <h3>Upload each document separately</h3>
+          <p class="muted">Har document ke saamne file choose karein. Save Vehicle karne par file usi document ke naam se save hogi.</p>
+          <div class="doc-upload-grid">
+            <div><label>RC Book File (Lifetime ho tab bhi)</label><input type="file" id="file-rc" accept="image/*,.pdf"></div>
+            <div><label>Insurance File</label><input type="file" id="file-insurance" accept="image/*,.pdf"></div>
+            <div><label>QC File</label><input type="file" id="file-qc" accept="image/*,.pdf"></div>
+            <div><label>Fitness File</label><input type="file" id="file-fitness" accept="image/*,.pdf"></div>
+            <div><label>Permit File (Lifetime ho tab bhi)</label><input type="file" id="file-permit" accept="image/*,.pdf"></div>
+          </div>
+          <small class="muted">Supported: PDF, JPG, PNG. File upload ke liye internet aur Supabase Storage setup zaroori hai.</small>
+        </div>
+        <div class="actions">
+          <button class="btn" type="submit" id="saveBtn">Save Vehicle</button>
+          <button class="btn gray hidden" type="button" id="cancelBtn" onclick="resetForm()">Cancel</button>
+        </div>
+        <div id="status"></div>
+      </form>
+    </section>
+    <section class="panel page-panel" id="vehicles">
+      <h2>Vehicle Records</h2>
+      <div class="toolbar" id="reports">
+        <input id="searchBox" placeholder="Search vehicle, driver, mobile..." oninput="renderVehicles()">
+        <button class="btn secondary" onclick="loadVehicles()">Refresh</button>
+        <button class="btn secondary" onclick="exportCSV()">Export CSV</button>
+      </div>
+      <div id="expiry" class="quick-expiry">
+        <span class="quick-label">Quick expiry view:</span>
+        <button class="chip" onclick="showExpiry('all')">All</button>
+        <button class="chip" onclick="showExpiry('soon')">Expiring soon</button>
+        <button class="chip" onclick="showExpiry('expired')">Expired</button>
+        <button class="chip" onclick="showExpiry('active')">Active</button>
+      </div>
+      <div id="documents" class="docs-heading">Vehicle documents are listed inside each vehicle card.</div>
+      <div id="vehicleList" class="list"><div class="empty">Loading records...</div></div>
+    </section>
+  </div>
+</main>
+<script>
+  // 1) Replace these with your own Supabase project details.
+  const SUPABASE_URL = "https://zcqrmjmeuhcdrztmdxnw.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_-WWD-3i1Py5k5JtQXSOAHg_vZX72oAF";
+  const BUCKET = "vehicle-documents";
+
+  let db = null;
+  let vehicles = [];
+  let expiryFilter = "all";
+  const $ = id => document.getElementById(id);
+  const fields = ["rcExpiry","insuranceExpiry","qcExpiry","fitnessExpiry","permitExpiry"];
+  const lifetimeFields = {rc:"rcLifetime", permit:"permitLifetime"};
+
+  function showPage(page){
+    document.querySelectorAll('.page-panel').forEach(el=>el.classList.remove('active'));
+    const target=page==='dashboard'?'dashboardPage':page;
+    const el=$(target);if(el)el.classList.add('active');
+    if(page==='vehicles' && db && vehicles.length===0)loadVehicles();
+    if(page==='add-vehicle')window.scrollTo({top:0,behavior:'smooth'});
+  }
+  function setStatus(msg, bad=false){ $("status").textContent=msg; $("status").style.color=bad?"#b42318":"#16834a"; }
+  function initClient(){
+    if(!window.supabase){setStatus("Supabase library load nahi hui. Internet check karein.",true);return false;}
+    if(SUPABASE_URL.startsWith("PASTE_") || SUPABASE_KEY.startsWith("PASTE_")){
+      setStatus("Pehle SUPABASE_URL aur SUPABASE_KEY set karein.",true);return false;
+    }
+    db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);return true;
+  }
+  function toggleLifetime(kind){
+    const checkbox=$(kind==="rc"?"rcLifetime":"permitLifetime");
+    const dateInput=$(kind==="rc"?"rcExpiry":"permitExpiry");
+    dateInput.disabled=checkbox.checked;
+    if(checkbox.checked)dateInput.value="";
+  }
+  function dateStatus(date){
+    if(!date)return null;
+    const today=new Date();today.setHours(0,0,0,0);
+    const d=new Date(date+"T00:00:00");const days=Math.ceil((d-today)/86400000);
+    if(days<0)return {label:"Expired",cls:"expired",days};
+    if(days<=30)return {label:days===0?"Expires today":`Due in ${days} days`,cls:"soon",days};
+    return {label:"Active",cls:"active",days};
+  }
+  function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+  async function loadVehicles(){
+    if(!db && !initClient())return;
+    $("vehicleList").innerHTML='<div class="empty">Loading...</div>';
+    const {data,error}=await db.from("vehicles").select("*").order("created_at",{ascending:false});
+    if(error){$("vehicleList").innerHTML='<div class="empty">Load error: '+esc(error.message)+'</div>';return;}
+    vehicles=data||[];renderVehicles();
+  }
+  function renderVehicles(){
+    const q=$("searchBox").value.toLowerCase();
+    const filtered=vehicles.filter(v=>{
+      const matchesText=[v.vehicle_no,v.vehicle_name,v.driver,v.phone].join(" ").toLowerCase().includes(q);
+      const statuses=fields.map(f=>dateStatus(v[f])).filter(Boolean);
+      const matchesExpiry=expiryFilter==="all" || statuses.some(s=>s.cls===({soon:"soon",expired:"expired",active:"active"}[expiryFilter]));
+      return matchesText && matchesExpiry;
+    });
+    let active=0,soon=0,expired=0;
+    vehicles.forEach(v=>fields.forEach(f=>{
+      if((f==="rcExpiry" && v.rcLifetime) || (f==="permitExpiry" && v.permitLifetime)) return;
+      const s=dateStatus(v[f]);if(s){if(s.cls==="active")active++;else if(s.cls==="soon")soon++;else expired++;}
+    }));
+    $("totalCount").textContent=vehicles.length;$("activeCount").textContent=active;$("soonCount").textContent=soon;$("expiredCount").textContent=expired;
+    if(!filtered.length){$("vehicleList").innerHTML='<div class="empty">No vehicles found. Add your first vehicle.</div>';return;}
+    $("vehicleList").innerHTML=filtered.map(v=>{
+      const labels={rcExpiry:"RC Book",insuranceExpiry:"Insurance",qcExpiry:"QC",fitnessExpiry:"Fitness",permitExpiry:"Permit"};
+      const lifetimeBadges=[
+        v.rcLifetime ? '<span class="badge active">RC Book: Lifetime</span>' : '',
+        v.permitLifetime ? '<span class="badge active">Permit: Lifetime</span>' : ''
+      ].join("");
+      const badges=lifetimeBadges+fields.filter(f=>v[f] && !((f==="rcExpiry" && v.rcLifetime)||(f==="permitExpiry" && v.permitLifetime))).map(f=>{const s=dateStatus(v[f]);return `<span class="badge ${s.cls}">${labels[f]}: ${s.label} (${v[f]})</span>`}).join("");
+      const docTypes=[['rc','RC Book'],['insurance','Insurance'],['qc','QC'],['fitness','Fitness'],['permit','Permit']];
+      const docs=docTypes.map(([type,label])=>{
+        const matches=(v.documents||[]).filter(d=>d.type===type || (!d.type && (d.name||'').toLowerCase().includes(label.toLowerCase())));
+        if(!matches.length)return `<div class="doc-item"><div><b>${label}</b><div class="muted">File not uploaded</div></div></div>`;
+        return matches.map(d=>`<div class="doc-item"><div><b>${label}</b><div class="muted">${esc(d.name)} · Saved</div></div><div class="actions"><a class="btn secondary" href="${esc(d.url)}" download target="_blank" rel="noopener">Save / Download</a><button class="btn secondary" onclick="shareDocument('${v.id}','${esc(d.path)}')">Share</button></div></div>`).join('');
+      }).join('');
+      return `<article class="vehicle"><div class="vtop"><div><h3>${esc(v.vehicle_no)}</h3><div class="muted">${esc(v.vehicle_name||"Vehicle")} · ${esc(v.driver||"No driver")} · ${esc(v.phone||"No mobile")}</div></div><div class="actions" style="margin:0"><button class="btn secondary" onclick="editVehicle('${v.id}')">Edit</button><button class="btn secondary" onclick="shareVehicle('${v.id}')">Share Vehicle</button><button class="btn secondary" onclick="shareVehicleDocuments('${v.id}')">Share All Docs</button><button class="btn danger" onclick="deleteVehicle('${v.id}')">Delete</button></div></div><div class="badges">${badges||'<span class="muted">No expiry dates entered</span>'}</div>${v.notes?`<div class="muted">${esc(v.notes)}</div>`:""}<h4 style="margin:14px 0 5px">Document Files — Save / Share</h4>${docs}</article>`;
+    }).join("");
+  }
+  async function uploadFiles(id){
+    const definitions=[['rc','RC Book'],['insurance','Insurance'],['qc','QC'],['fitness','Fitness'],['permit','Permit']];
+    const uploaded=[];
+    for(const [type,label] of definitions){
+      const file=$("file-"+type).files[0];if(!file)continue;
+      const safeName=Date.now()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+      const path=`${id}/${type}/${safeName}`;
+      const {error}=await db.storage.from(BUCKET).upload(path,file,{upsert:false});
+      if(error)throw error;
+      const {data}=db.storage.from(BUCKET).getPublicUrl(path);
+      uploaded.push({type,label,name:file.name,path,url:data.publicUrl,uploadedAt:new Date().toISOString()});
+    }
+    return uploaded;
+  }
+  $("vehicleForm").addEventListener("submit",async e=>{
+    e.preventDefault();if(!db&&!initClient())return;
+    const id=$("vehicleId").value||crypto.randomUUID();
+    const payload={id,vehicle_no:$("vehicleNo").value.trim().toUpperCase(),vehicle_name:$("vehicleName").value.trim(),driver:$("driver").value.trim(),phone:$("phone").value.trim(),notes:$("notes").value.trim()};
+    fields.forEach(f=>payload[f]=$(f).value||null);
+    payload.rcLifetime=$("rcLifetime").checked;
+    payload.permitLifetime=$("permitLifetime").checked;
+    if(payload.rcLifetime) payload.rcExpiry=null;
+    if(payload.permitLifetime) payload.permitExpiry=null;
+    $("saveBtn").disabled=true;setStatus("Saving...");
+    try{
+      const existing=vehicles.find(v=>v.id===id);
+      let docs=existing?.documents||[];
+      const newDocs=await uploadFiles(id);docs=[...docs,...newDocs];payload.documents=docs;
+      const {error}=await db.from("vehicles").upsert(payload);
+      if(error)throw error;
+      setStatus("Vehicle saved successfully.");resetForm();await loadVehicles();
+    }catch(err){setStatus("Error: "+err.message,true);}
+    finally{$("saveBtn").disabled=false;}
+  });
+  function showExpiry(kind){
+    expiryFilter=kind;
+    renderVehicles();
+    $("vehicles").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  function filterExpiryNav(){
+    expiryFilter="all";
+    renderVehicles();
+  }
+  function editVehicle(id){
+    const v=vehicles.find(x=>x.id===id);if(!v)return;
+    $("vehicleId").value=v.id;$("vehicleNo").value=v.vehicle_no||"";$("vehicleName").value=v.vehicle_name||"";
+    $("driver").value=v.driver||"";$("phone").value=v.phone||"";$("notes").value=v.notes||"";
+    fields.forEach(f=>$(f).value=v[f]||"");
+    $("rcLifetime").checked=!!v.rcLifetime;
+    $("permitLifetime").checked=!!v.permitLifetime;
+    toggleLifetime("rc");toggleLifetime("permit");
+    $("formTitle").textContent="Edit Vehicle";$("saveBtn").textContent="Update Vehicle";$("cancelBtn").classList.remove("hidden");
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+  function resetForm(){
+    $("vehicleForm").reset();$("vehicleId").value="";
+    $("rcExpiry").disabled=false;$("permitExpiry").disabled=false;
+    $("formTitle").textContent="Add Vehicle";
+    $("saveBtn").textContent="Save Vehicle";$("cancelBtn").classList.add("hidden");
+  }
+  async function deleteVehicle(id){
+    const v=vehicles.find(x=>x.id===id);if(!v||!confirm(`Delete ${v.vehicle_no}? This cannot be undone.`))return;
+    const {error}=await db.from("vehicles").delete().eq("id",id);
+    if(error){alert("Delete error: "+error.message);return;}await loadVehicles();
+  }
+  function vehicleText(v){
+    const labels={rcExpiry:"RC Book",insuranceExpiry:"Insurance",qcExpiry:"QC",fitnessExpiry:"Fitness",permitExpiry:"Permit"};
+    const expiryLines=fields.map(f=>{
+      if(f==="rcExpiry" && v.rcLifetime)return "RC Book: Lifetime";
+      if(f==="permitExpiry" && v.permitLifetime)return "Permit: Lifetime";
+      return `${labels[f]}: ${v[f]||"Not added"}`;
+    });
+    return [`Ajit Tempo Service`,`Vehicle: ${v.vehicle_no}`,`Type: ${v.vehicle_name||"-"}`,`Driver: ${v.driver||"-"}`,`Mobile: ${v.phone||"-"}`, ...expiryLines,`Notes: ${v.notes||"-"}`].join("\n");
+  }
+  async function shareText(text){
+    if(navigator.share){try{await navigator.share({title:"Ajit Tempo Service",text});return;}catch(e){}}
+    try{await navigator.clipboard.writeText(text);alert("Details copied. Ab WhatsApp ya kisi app me paste kar dein.");}
+    catch(e){prompt("Copy details:",text);}
+  }
+  async function shareVehicle(id){const v=vehicles.find(x=>x.id===id);if(v)await shareText(vehicleText(v));}
+  async function shareDocument(vehicleId,path){
+    const v=vehicles.find(x=>x.id===vehicleId);const d=(v?.documents||[]).find(x=>x.path===path);if(!d)return;
+    const message=`Ajit Tempo Service\nVehicle: ${v.vehicle_no}\nDocument: ${d.label||d.type||d.name}\n${d.url}`;
+    try{
+      const response=await fetch(d.url);const blob=await response.blob();const file=new File([blob],d.name,{type:blob.type||'application/pdf'});
+      if(navigator.canShare && navigator.canShare({files:[file]})){await navigator.share({title:d.label||d.name,text:`${v.vehicle_no} - ${d.label||d.name}`,files:[file]});return;}
+    }catch(e){}
+    const wa=`https://wa.me/?text=${encodeURIComponent(message)}`;
+    if(confirm('Is document ka link WhatsApp par share karein?'))window.open(wa,'_blank','noopener');
+    else await shareText(message);
+  }
+  async function shareVehicleDocuments(id){
+    const v=vehicles.find(x=>x.id===id);if(!v)return;
+    const docs=v.documents||[];if(!docs.length){alert('Is vehicle ke documents abhi upload nahi hain.');return;}
+    await shareText([`Ajit Tempo Service - ${v.vehicle_no}`,...docs.map(d=>`${d.label||d.type||'Document'}: ${d.url}`)].join('\n'));
+  }
+  async function shareAll(){if(!vehicles.length){alert("No vehicle records.");return;}await shareText(vehicles.map(vehicleText).join("\n\n----------------\n\n"));}
+  function exportCSV(){
+    const cols=["vehicle_no","vehicle_name","driver","phone",...fields,"notes"];
+    const csv=[cols.join(","),...vehicles.map(v=>cols.map(k=>'"'+String(v[k]??"").replace(/"/g,'""')+'"').join(","))].join("\n");
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="ajit-tempo-vehicles.csv";a.click();URL.revokeObjectURL(a.href);
+  }
+  initClient();if(db)loadVehicles();
+</script>
+</body>
+</html>
